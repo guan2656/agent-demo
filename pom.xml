@@ -11,7 +11,7 @@
     <properties>
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
-        <agentscope.version>2.0.4</agentscope.version>
+        <agentscope.version>2.1.0-beta2</agentscope.version>
         <springboot.version>3.5.11</springboot.version>
         <langchain4j.version>1.24.1</langchain4j.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -72,6 +72,14 @@
             <version>${agentscope.version}</version>
         </dependency>
 
+        <!-- 提供 DashScopeTextEmbedding / OllamaTextEmbedding 等 embedding 实现。
+             注意：该模块的 RAG 管道（SimpleKnowledge / VDBStoreBase）自 2.0.0 起已废弃，本项目不使用。 -->
+        <dependency>
+            <groupId>io.agentscope</groupId>
+            <artifactId>agentscope-extensions-rag-simple</artifactId>
+            <version>${agentscope.version}</version>
+        </dependency>
+
         <!-- LangChain4j：AI Services / 会话记忆 / 工具调用等高层 API -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
@@ -81,6 +89,11 @@
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-ollama</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-pgvector</artifactId>
         </dependency>
 
         <!-- Hutool：Java 工具类库（全模块） -->
