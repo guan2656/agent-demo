@@ -10,7 +10,6 @@ import dev.langchain4j.store.embedding.inmemory.InMemoryEmbeddingStore;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.embedding.EmbeddingModel;
 import io.agentscope.core.embedding.EmbeddingResponse;
-import io.agentscope.core.embedding.ollama.OllamaTextEmbedding;
 import io.agentscope.core.event.AgentEventType;
 import io.agentscope.core.event.TextBlockDeltaEvent;
 import io.agentscope.core.event.ThinkingBlockDeltaEvent;
@@ -21,12 +20,10 @@ import io.agentscope.core.model.Model;
 import io.agentscope.core.skill.repository.AgentSkillRepository;
 import io.agentscope.core.skill.repository.ClasspathSkillRepository;
 import io.agentscope.core.tool.Toolkit;
-import io.agentscope.extensions.model.dashscope.DashScopeChatModel;
-import io.agentscope.extensions.model.dashscope.EndpointType;
-import io.agentscope.extensions.model.ollama.OllamaChatModel;
 import io.agentscope.harness.agent.HarnessAgent;
 import io.agentscope.harness.agent.memory.MemoryConfig;
 import io.agentscope.harness.agent.memory.compaction.CompactionConfig;
+import org.example.constant.ConstantUtil;
 
 import java.io.File;
 import java.nio.file.Paths;
@@ -35,19 +32,9 @@ import java.util.List;
 
 public class AgentScope {
 
-    private static final String FILE_PATH = "E:/ai项目/demo/knowledge/store.json";
-    private static final String OLLAMA_BASE_URL = "http://localhost:11434";
-    private static final String OLLAMA_LLM_MODEL = "qwen3-vl:4b";
-
-    private static final String EMBEDDING_MODEL = "nomic-embed-text";
-
-    private static final String DASH_LLM_MODEL = "deepseek-v4.1-flash";
-    private static final String DASH_LLM_KEY = "";
-    private static final int EMBEDDING_DIMENSIONS = 768;
-
     public static void agentScope() {
 
-        Model model = llm();
+        Model model = ConstantUtil.llm();
 
         // 编程式注册工具：直接 new Tool()，不依赖 @Tool 注解
         Toolkit toolkit = new Toolkit();
@@ -82,7 +69,7 @@ public class AgentScope {
 
         // 调用 Agent 时把 token id 等上下文参数放进去，工具里可以拿到（大模型看不到）
         RuntimeContext ctx = RuntimeContext.builder()
-                .sessionId("1")
+                .sessionId("note-" + java.util.UUID.randomUUID())
                 .putAll(BeanUtil.beanToMap(contextModel))
                 .build();
 
@@ -107,7 +94,7 @@ public class AgentScope {
     public static void agentEmbedding() {
         String text = "向量检索示例";
 
-        EmbeddingModel model = embedding();
+        EmbeddingModel model = ConstantUtil.embedding();
         try {
             EmbeddingResponse response = model.embed(TextBlock.builder()
                             .text(text)
@@ -128,17 +115,17 @@ public class AgentScope {
 
             // 关键改动：文件存在则先加载，再追加，避免覆盖旧数据
             InMemoryEmbeddingStore<TextSegment> store;
-            File file = new File(FILE_PATH);
+            File file = new File(ConstantUtil.FILE_PATH);
             if (file.exists()) {
-                store = InMemoryEmbeddingStore.fromFile(FILE_PATH);
+                store = InMemoryEmbeddingStore.fromFile(ConstantUtil.FILE_PATH);
             } else {
                 store = new InMemoryEmbeddingStore<>();
             }
 
             store.add(embedding, segment);
-            store.serializeToFile(FILE_PATH);
+            store.serializeToFile(ConstantUtil.FILE_PATH);
 
-            System.out.println("[langchain4j] 向量已追加保存到: " + FILE_PATH);
+            System.out.println("[langchain4j] 向量已追加保存到: " + ConstantUtil.FILE_PATH);
 
         } catch (Exception e) {
             System.out.println("保存异常");
@@ -147,13 +134,13 @@ public class AgentScope {
     }
 
     public static void agentSearch(String queryText) {
-        File file = new File(FILE_PATH);
+        File file = new File(ConstantUtil.FILE_PATH);
         if (!file.exists()) {
             System.out.println("向量库文件不存在，请先执行 agentEmbedding 保存数据");
             return;
         }
 
-        EmbeddingModel model = embedding();
+        EmbeddingModel model = ConstantUtil.embedding();
 
         try {
             EmbeddingResponse response = model.embed(TextBlock.builder()
@@ -172,7 +159,7 @@ public class AgentScope {
             Embedding queryEmbedding = Embedding.from(floatQuery);
 
             // 从文件加载向量库
-            InMemoryEmbeddingStore<TextSegment> store = InMemoryEmbeddingStore.fromFile(FILE_PATH);
+            InMemoryEmbeddingStore<TextSegment> store = InMemoryEmbeddingStore.fromFile(ConstantUtil.FILE_PATH);
 
             EmbeddingSearchRequest request = EmbeddingSearchRequest.builder()
                     .queryEmbedding(queryEmbedding)
@@ -196,27 +183,4 @@ public class AgentScope {
         }
     }
 
-    private static EmbeddingModel embedding(){
-        return OllamaTextEmbedding.builder()
-                .baseUrl(OLLAMA_BASE_URL)
-                .modelName(EMBEDDING_MODEL)
-                .dimensions(EMBEDDING_DIMENSIONS)
-                .build();
-    }
-
-    private static Model llm(){
-        DashScopeChatModel dashModel = DashScopeChatModel.builder()
-                .endpointType(EndpointType.MULTIMODAL)
-                .modelName(DASH_LLM_MODEL)
-                .apiKey(DASH_LLM_KEY)
-                .build();
-
-        OllamaChatModel ollamaModel = OllamaChatModel.builder()
-                .baseUrl(OLLAMA_BASE_URL)
-                .modelName(OLLAMA_LLM_MODEL)
-                .stream(true)
-                .build();
-
-        return dashModel;
-    }
 }
