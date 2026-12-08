@@ -17,6 +17,7 @@ import io.agentscope.core.event.ThinkingBlockDeltaEvent;
 import io.agentscope.core.event.ToolCallStartEvent;
 import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.message.UserMessage;
+import io.agentscope.core.model.Model;
 import io.agentscope.core.skill.repository.AgentSkillRepository;
 import io.agentscope.core.skill.repository.ClasspathSkillRepository;
 import io.agentscope.core.tool.Toolkit;
@@ -45,17 +46,8 @@ public class AgentScope {
     private static final int EMBEDDING_DIMENSIONS = 768;
 
     public static void agentScope() {
-        DashScopeChatModel dashModel = DashScopeChatModel.builder()
-                .endpointType(EndpointType.MULTIMODAL)
-                .modelName(DASH_LLM_MODEL)
-                .apiKey(DASH_LLM_KEY)
-                .build();
 
-        OllamaChatModel ollamaModel = OllamaChatModel.builder()
-                .baseUrl(OLLAMA_BASE_URL)
-                .modelName(OLLAMA_LLM_MODEL)
-                .stream(true)
-                .build();
+        Model model = llm();
 
         // 编程式注册工具：直接 new Tool()，不依赖 @Tool 注解
         Toolkit toolkit = new Toolkit();
@@ -70,7 +62,7 @@ public class AgentScope {
         HarnessAgent agent = HarnessAgent.builder()
                 .name("note-taker")
                 .sysPrompt("你是读取skill技能助手")
-                .model(dashModel)
+                .model(model)
                 .maxIters(2)
                 .enableLongTermMemory()
                 .toolkit(toolkit)   // 注册统一工具注册表里的工具
@@ -113,14 +105,9 @@ public class AgentScope {
     }
 
     public static void agentEmbedding() {
-        EmbeddingModel model = OllamaTextEmbedding.builder()
-                .baseUrl(OLLAMA_BASE_URL)
-                .modelName(EMBEDDING_MODEL)
-                .dimensions(EMBEDDING_DIMENSIONS)
-                .build();
-
         String text = "向量检索示例";
 
+        EmbeddingModel model = embedding();
         try {
             EmbeddingResponse response = model.embed(TextBlock.builder()
                             .text(text)
@@ -166,11 +153,7 @@ public class AgentScope {
             return;
         }
 
-        EmbeddingModel model = OllamaTextEmbedding.builder()
-                .baseUrl(OLLAMA_BASE_URL)
-                .modelName(EMBEDDING_MODEL)
-                .dimensions(EMBEDDING_DIMENSIONS)
-                .build();
+        EmbeddingModel model = embedding();
 
         try {
             EmbeddingResponse response = model.embed(TextBlock.builder()
@@ -213,4 +196,27 @@ public class AgentScope {
         }
     }
 
+    private static EmbeddingModel embedding(){
+        return OllamaTextEmbedding.builder()
+                .baseUrl(OLLAMA_BASE_URL)
+                .modelName(EMBEDDING_MODEL)
+                .dimensions(EMBEDDING_DIMENSIONS)
+                .build();
+    }
+
+    private static Model llm(){
+        DashScopeChatModel dashModel = DashScopeChatModel.builder()
+                .endpointType(EndpointType.MULTIMODAL)
+                .modelName(DASH_LLM_MODEL)
+                .apiKey(DASH_LLM_KEY)
+                .build();
+
+        OllamaChatModel ollamaModel = OllamaChatModel.builder()
+                .baseUrl(OLLAMA_BASE_URL)
+                .modelName(OLLAMA_LLM_MODEL)
+                .stream(true)
+                .build();
+
+        return dashModel;
+    }
 }
