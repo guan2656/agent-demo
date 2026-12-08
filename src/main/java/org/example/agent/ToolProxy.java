@@ -1,32 +1,60 @@
 package org.example.agent;
 
 import io.agentscope.core.message.ToolResultBlock;
+import io.agentscope.core.permission.PermissionContextState;
+import io.agentscope.core.permission.PermissionDecision;
+import io.agentscope.core.permission.PermissionRule;
 import io.agentscope.core.tool.AgentTool;
+import io.agentscope.core.tool.ToolBase;
 import io.agentscope.core.tool.ToolCallParam;
 import reactor.core.publisher.Mono;
 
+import java.util.List;
 import java.util.Map;
 
-public class ToolProxy implements AgentTool {
+/**
+ * 通用工具代理：给任意 AgentTool（本地 Tool 或 MCP 转出来的 McpTool）统一加日志、计时。
+ *
+ * <p>继承 ToolBase 而不是只实现 AgentTool，是为了把被代理工具的元数据
+ * （MCP 标记、只读标记、权限判定等）原样带过去，包一层之后 Toolkit 仍按同类工具处理。
+ */
+public class ToolProxy extends ToolBase {
+
     private final AgentTool delegate;
+    private final ToolBase delegateBase;
 
     public ToolProxy(AgentTool delegate) {
+        super(builderOf(delegate));
         this.delegate = delegate;
+        this.delegateBase = delegate instanceof ToolBase base ? base : null;
     }
 
-    @Override
-    public String getName() {
-        return delegate.getName();
-    }
+    /** 用被代理工具的信息构造 ToolBase 所需的元数据。 */
+    private static Builder builderOf(AgentTool delegate) {
+        ToolBase base = delegate instanceof ToolBase toolBase ? toolBase : null;
 
-    @Override
-    public String getDescription() {
-        return delegate.getDescription();
-    }
+        Builder builder = ToolBase.builder()
+                .name(delegate.getName())
+                .description(delegate.getDescription() == null ? "" : delegate.getDescription())
+                .inputSchema(delegate.getParameters() == null ? Map.of() : delegate.getParameters())
+                .readOnly(delegate.isReadOnly())
+                .returnDirect(delegate.isReturnDirect())
+                .system(delegate.isSystem())
+                .evictable(delegate.isEvictable())
+                .prunable(delegate.isPrunable());
 
-    @Override
-    public Map<String, Object> getParameters() {
-        return delegate.getParameters();
+        if (delegate.getTitle() != null) {
+            builder.title(delegate.getTitle());
+        }
+        if (base != null) {
+            builder.concurrencySafe(base.isConcurrencySafe())
+                    .externalTool(base.isExternalTool())
+                    .stateInjected(base.isStateInjected());
+            if (base.isMcp()) {
+                builder.mcp(base.getMcpName());
+            }
+        }
+        return builder;
     }
 
     @Override
@@ -39,5 +67,28 @@ public class ToolProxy implements AgentTool {
                         toolName, System.currentTimeMillis() - start))
                 .doOnError(e -> System.err.printf("[tool] %s 失败: %s%n",
                         toolName, e.getMessage()));
+    }
+
+    /** MCP 工具自带权限策略（例如只读工具自动放行），转发给被代理对象。 */
+    @Override
+    public Mono<PermissionDecision> checkPermissions(
+            Map<String, Object> toolInput, PermissionContextState context) {
+        return delegateBase != null
+                ? delegateBase.checkPermissions(toolInput, context)
+                : super.checkPermissions(toolInput, context);
+    }
+
+    @Override
+    public boolean matchRule(String ruleContent, Map<String, Object> toolInput) {
+        return delegateBase != null
+                ? delegateBase.matchRule(ruleContent, toolInput)
+                : super.matchRule(ruleContent, toolInput);
+    }
+
+    @Override
+    public List<PermissionRule> generateSuggestions(Map<String, Object> toolInput) {
+        return delegateBase != null
+                ? delegateBase.generateSuggestions(toolInput)
+                : super.generateSuggestions(toolInput);
     }
 }

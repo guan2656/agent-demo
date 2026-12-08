@@ -19,6 +19,7 @@ import io.agentscope.core.message.UserMessage;
 import io.agentscope.core.model.Model;
 import io.agentscope.core.skill.repository.AgentSkillRepository;
 import io.agentscope.core.skill.repository.ClasspathSkillRepository;
+import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.Toolkit;
 import io.agentscope.harness.agent.HarnessAgent;
 import io.agentscope.harness.agent.memory.MemoryConfig;
@@ -39,6 +40,10 @@ public class AgentScope {
         // 编程式注册工具：直接 new Tool()，不依赖 @Tool 注解
         Toolkit toolkit = new Toolkit();
         toolkit.registerAgentTool(new ToolProxy(new Tool()));
+        List<AgentTool> agentTools = AgentMcp.mcpClient();
+        for (AgentTool mcp : agentTools) {
+            toolkit.registerAgentTool(new ToolProxy(mcp));
+        }
         List<AgentSkillRepository> skill = new ArrayList<>();
         try {
             skill.add(new SkillProxy(new ClasspathSkillRepository("rag")));
