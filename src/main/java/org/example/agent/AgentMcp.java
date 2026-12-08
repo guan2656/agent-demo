@@ -135,7 +135,7 @@ public class AgentMcp {
             if (!Files.isRegularFile(jar)) {
                 // 兼容 IDE 工作目录不是项目根目录的情况
                 try {
-                    Path classes = Paths.get(test.class.getProtectionDomain()
+                    Path classes = Paths.get(AgentMcp.class.getProtectionDomain()
                             .getCodeSource()
                             .getLocation()
                             .toURI());

@@ -15,14 +15,16 @@ import java.util.Map;
 /**
  * 通用工具代理：给任意 AgentTool（本地 Tool 或 MCP 转出来的 McpTool）统一加日志、计时。
  *
- * <p>继承 ToolBase 而不是只实现 AgentTool，是为了把被代理工具的元数据
- * （MCP 标记、只读标记、权限判定等）原样带过去，包一层之后 Toolkit 仍按同类工具处理。
+ * <p>继承 ToolBase 是为了保留被代理工具的元数据（MCP 标记、只读标记等）；
+ * 真正的执行和权限判断必须转发给 delegate，不能调用 super —— ToolBase 的默认
+ * callAsync 只会抛 UnsupportedOperationException。
  */
 public class ToolProxy extends ToolBase {
 
     private final AgentTool delegate;
     private final ToolBase delegateBase;
 
+    /** 参数必须是 AgentTool：本地 Tool 只实现 AgentTool，并没有继承 ToolBase。 */
     public ToolProxy(AgentTool delegate) {
         super(builderOf(delegate));
         this.delegate = delegate;
@@ -59,7 +61,7 @@ public class ToolProxy extends ToolBase {
 
     @Override
     public Mono<ToolResultBlock> callAsync(ToolCallParam param) {
-        // 统一逻辑：日志、计时、异常处理等
+        // 统一逻辑：日志、计时、异常处理等；执行要转发给真正的工具
         String toolName = getName();
         long start = System.currentTimeMillis();
         return delegate.callAsync(param)
@@ -69,7 +71,23 @@ public class ToolProxy extends ToolBase {
                         toolName, e.getMessage()));
     }
 
-    /** MCP 工具自带权限策略（例如只读工具自动放行），转发给被代理对象。 */
+    @Override
+    public Map<String, Object> getOutputSchema() {
+        return delegateBase != null
+                ? delegateBase.getOutputSchema() : super.getOutputSchema();
+    }
+
+    @Override
+    public Boolean getStrict() {
+        return delegate.getStrict();
+    }
+
+    @Override
+    public Boolean getDeferLoading() {
+        return delegate.getDeferLoading();
+    }
+
+    /** MCP 工具自带权限策略（例如只读工具自动放行），必须转发给被代理对象。 */
     @Override
     public Mono<PermissionDecision> checkPermissions(
             Map<String, Object> toolInput, PermissionContextState context) {
