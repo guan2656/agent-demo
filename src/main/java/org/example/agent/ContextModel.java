@@ -8,4 +8,6 @@ public class ContextModel {
 
     private String age;
 
+    private String userId;
+
 }
