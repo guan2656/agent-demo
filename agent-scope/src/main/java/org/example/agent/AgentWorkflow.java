@@ -98,7 +98,7 @@ public class AgentWorkflow {
 
 
         Toolkit toolkit = new Toolkit();
-        toolkit.registerAgentTool(new ToolProxy(new KnowledgeSearchTool()));
+        toolkit.registerAgentTool(new ToolProxy(new KnowledgeTool()));
         return HarnessAgent.builder()
                 .name("rag-orchestrator")
                 .sysPrompt(ORCHESTRATOR_PROMPT)

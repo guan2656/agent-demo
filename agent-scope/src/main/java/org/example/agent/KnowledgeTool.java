@@ -27,7 +27,7 @@ import java.util.Map;
  * <p>用编程式 AgentTool 实现（和你的 Tool 一样，不依赖 @Tool 注解），
  * 逻辑来自你原来的 AgentScope.agentSearch，改成返回文本供大模型使用。
  */
-public class KnowledgeSearchTool implements AgentTool {
+public class KnowledgeTool implements AgentTool {
 
     @Override
     public String getName() {
