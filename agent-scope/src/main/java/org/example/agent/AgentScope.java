@@ -46,7 +46,7 @@ public class AgentScope {
         }
         List<AgentSkillRepository> skill = new ArrayList<>();
         try {
-            skill.add(new SkillProxy(new ClasspathSkillRepository("rag")));
+            skill.add(new SkillProxy(new ClasspathSkillRepository("skill")));
         } catch (Exception e) {
             System.out.println("错误");
         }
@@ -85,9 +85,9 @@ public class AgentScope {
         agent.streamEvents(List.of(new UserMessage("员工手册")), ctx)
                 .doOnNext(event -> {
                     if (event.getType() == AgentEventType.THINKING_BLOCK_DELTA) {
-                        System.out.print(((ThinkingBlockDeltaEvent) event).getDelta());
+                        System.out.println("\n[thinking] " + ((ThinkingBlockDeltaEvent) event).getDelta());
                     } else if (event.getType() == AgentEventType.TEXT_BLOCK_DELTA) {
-                        System.out.print(((TextBlockDeltaEvent) event).getDelta());
+                        System.out.println("\n[text] " + ((TextBlockDeltaEvent) event).getDelta());
                     } else if (event.getType() == AgentEventType.TOOL_CALL_START) {
                         System.out.println("\n[tool] " + ((ToolCallStartEvent) event).getToolCallName());
                     }
